@@ -195,6 +195,7 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
   var CHAT_API = "https://estimate-bot.charlesmaxwell87.workers.dev";            // e.g. https://estimate-bot.yourname.workers.dev
   var WEB3FORMS_KEY = "e480674f-ba78-4bba-a237-1eb72719cb51";    // public form key from web3forms.com
   var CONTACT = "charlesmaxwell@maplerelay.ca";
+  var ETRANSFER = "charlesmaxwell87@gmail.com";   // Interac e-Transfer recipient
 
   var root = document.getElementById("cb"), log = document.getElementById("cb-log");
   var form = document.getElementById("cb-form"), input = document.getElementById("cb-input");
@@ -279,10 +280,12 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
     card.appendChild(el("p", "cb-sub", "Prices in Canadian dollars. No tax is charged. This is an estimate: the audit maps your process and confirms a fixed build price, and the $500 is credited toward the build if you go ahead. You'll receive a full refund of the $500 audit if cancelled before the audit session."));
     var btns = el("div", "cb-btns");
     var yes = el("button", "cb-btn cb-primary", "Accept and pay " + money(e.audit) + " audit"); yes.type = "button";
+    var et = el("button", "cb-btn", "Pay by Interac e-Transfer"); et.type = "button";
     var no = el("button", "cb-btn", "Reject"); no.type = "button";
-    yes.onclick = function () { yes.disabled = no.disabled = true; accept(); };
-    no.onclick = function () { yes.disabled = no.disabled = true; reject(); };
-    btns.appendChild(yes); btns.appendChild(no); card.appendChild(btns);
+    yes.onclick = function () { yes.disabled = et.disabled = no.disabled = true; accept(); };
+    et.onclick = function () { yes.disabled = et.disabled = no.disabled = true; etransfer(); };
+    no.onclick = function () { yes.disabled = et.disabled = no.disabled = true; reject(); };
+    btns.appendChild(yes); btns.appendChild(et); btns.appendChild(no); card.appendChild(btns);
     log.appendChild(card); scroll();
   }
 
@@ -296,6 +299,12 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { window.location.href = d.url; })
       .catch(function () { say("bot", "Sorry, checkout isn't available right now. We've received your details and will email you at " + e.email + "."); });
+  }
+
+  function etransfer() {
+    var e = lastEstimate;
+    say("bot", "No problem. To pay the " + money(e.audit) + " audit by Interac e-Transfer:\n\n1. Send " + money(e.audit) + " CAD to " + ETRANSFER + "\n2. In the message, write your business name: " + e.business_name + "\n3. If your bank asks for a security question, email the answer to " + CONTACT + "\n\nWe'll confirm when it arrives and email you within one business day to book your audit. You'll receive a full refund of the $500 audit if cancelled before the audit session.");
+    notify("Estimate ACCEPTED (e-Transfer): " + e.business_name, Object.assign({ decision: "Accepted, paying by Interac e-Transfer to " + ETRANSFER }, estimateFields(e)));
   }
 
   function reject() {
