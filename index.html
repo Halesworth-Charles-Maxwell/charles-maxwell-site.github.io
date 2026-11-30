@@ -30,7 +30,7 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
 <a href="#services" style="color:#15201B;text-decoration:none">Services</a>
 <a href="#how" style="color:#15201B;text-decoration:none">How it works</a>
 <a href="#example" style="color:#15201B;text-decoration:none">Case studies</a>
-<a href="#contact" class="btn" style="background:#1F6F54;color:#fff;padding:10px 18px">Get a free quote</a>
+<a href="#contact" data-open-chat class="btn" style="background:#1F6F54;color:#fff;padding:10px 18px">Get a free quote</a>
 </nav>
 </div>
 
@@ -40,7 +40,7 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
 <h1 style="font:700 clamp(38px,5.5vw,58px)/1.05 'Space Grotesk',sans-serif;margin:0 0 20px;letter-spacing:-0.02em">Stop doing the same manual work every month.</h1>
 <p style="font-size:19px;color:#4F5B54;margin-bottom:28px;max-width:520px">We turn repetitive manual work into AI-powered processes that run themselves, so you get results in minutes instead of hours.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
-<a href="#contact" class="btn" style="background:#1F6F54;color:#fff">Get an instant estimate</a>
+<a href="#contact" data-open-chat class="btn" style="background:#1F6F54;color:#fff">Get an instant estimate</a>
 <a href="#example" class="btn" style="background:#fff;color:#15201B;border:1px solid #B8C4BC">See a case study</a>
 </div>
 </div>
@@ -158,5 +158,260 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
 </div>
 
 </div>
+<!-- Estimate chatbot: opens from any link with data-open-chat -->
+<style>
+.cb-backdrop{position:fixed;inset:0;background:rgba(21,32,27,.45);display:none;align-items:flex-end;justify-content:flex-end;z-index:1000;padding:16px}
+.cb-backdrop.cb-open{display:flex}
+.cb-panel{width:min(420px,100%);height:min(640px,calc(100vh - 32px));background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;font:400 15px/1.5 Inter,sans-serif;color:#15201B}
+.cb-head{background:#12392B;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cb-head p{font:700 17px 'Space Grotesk',sans-serif}
+.cb-head small{display:block;font:400 12px Inter,sans-serif;color:#A9D4BF}
+.cb-x{background:none;border:0;color:#fff;font-size:24px;line-height:1;cursor:pointer;min-width:44px;min-height:44px}
+.cb-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#F6F7F3}
+.cb-msg{max-width:85%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.cb-bot{background:#fff;border:1px solid #D9DED7;align-self:flex-start;border-bottom-left-radius:4px}
+.cb-user{background:#1F6F54;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.cb-typing{color:#4F5B54;font-size:13px;align-self:flex-start}
+.cb-card{background:#fff;border:2px solid #1F6F54;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.cb-card h4{margin:0;font:700 18px 'Space Grotesk',sans-serif}
+.cb-ok{display:flex;align-items:center;gap:10px}
+.cb-tick{width:32px;height:32px;border-radius:999px;background:#1F6F54;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.cb-card ol{margin:0;padding-left:20px;font-size:14px}
+.cb-card li{margin-bottom:4px}
+.cb-row{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.cb-row b{white-space:nowrap}
+.cb-sub{font-size:13px;color:#4F5B54}
+.cb-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.cb-btn{font:600 15px Inter,sans-serif;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid #1F6F54;background:#fff;color:#1F6F54}
+.cb-btn.cb-primary{background:#1F6F54;color:#fff}
+.cb-btn:disabled{opacity:.5;cursor:default}
+.cb-form{display:flex;gap:8px;padding:12px;border-top:1px solid #D9DED7;background:#fff}
+.cb-form textarea{flex:1;resize:none;height:44px;max-height:120px;padding:10px 12px;border:1px solid #B8C4BC;border-radius:10px;font:400 15px Inter,sans-serif;color:#15201B;min-height:44px}
+.cb-icon{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #B8C4BC;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cb-icon[aria-pressed="true"]{background:#FBE3E1;border-color:#8A1C12}
+.cb-send{background:#1F6F54;border-color:#1F6F54}
+.cb-note{font-size:11.5px;color:#4F5B54;padding:0 12px 10px;background:#fff}
+</style>
+
+<div class="cb-backdrop" id="cb" aria-hidden="true">
+<div class="cb-panel" role="dialog" aria-modal="true" aria-labelledby="cb-title">
+<div class="cb-head">
+<div><p id="cb-title">Get an estimate</p><small>AI assistant · usually 3 to 5 minutes</small></div>
+<button class="cb-x" type="button" id="cb-close" aria-label="Close chat">&times;</button>
+</div>
+<div class="cb-log" id="cb-log" aria-live="polite"></div>
+<form class="cb-form" id="cb-form">
+<label for="cb-input" style="position:absolute;left:-9999px">Your message</label>
+<textarea id="cb-input" placeholder="Type, or tap the mic to speak" rows="1"></textarea>
+<button class="cb-icon" type="button" id="cb-mic" aria-label="Speak your message" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F6F54" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
+<button class="cb-icon cb-send" type="submit" id="cb-send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></button>
+</form>
+<p class="cb-note">Your messages are processed by Anthropic's Claude AI to prepare your estimate. Please don't share passwords or payment details here. <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
+</div>
+</div>
+
+<script>
+(function () {
+  var CHAT_API = "https://estimate-bot.charlesmaxwell87.workers.dev";            // e.g. https://estimate-bot.yourname.workers.dev
+  var WEB3FORMS_KEY = "e480674f-ba78-4bba-a237-1eb72719cb51";    // public form key from web3forms.com
+  var CONTACT = "charlesmaxwell@maplerelay.ca";
+  var ETRANSFER = "charlesmaxwell87@gmail.com";   // Interac e-Transfer recipient
+
+  var root = document.getElementById("cb"), log = document.getElementById("cb-log");
+  var form = document.getElementById("cb-form"), input = document.getElementById("cb-input");
+  var mic = document.getElementById("cb-mic"), sendBtn = document.getElementById("cb-send");
+  var messages = [], busy = false, started = false, lastEstimate = null, transcript = [], opener = null;
+
+  function money(n) { return "$" + Number(n).toLocaleString("en-CA"); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function scroll() { log.scrollTop = log.scrollHeight; }
+  function say(role, text) {
+    log.appendChild(el("div", "cb-msg " + (role === "user" ? "cb-user" : "cb-bot"), text));
+    transcript.push((role === "user" ? "Customer: " : "Assistant: ") + text);
+    scroll();
+  }
+  function setBusy(b) { busy = b; sendBtn.disabled = b; input.disabled = b; }
+  function endInput() { form.style.display = "none"; }
+
+  function notify(subject, fields) {
+    if (!WEB3FORMS_KEY || WEB3FORMS_KEY.indexOf("__") === 0) return Promise.resolve();
+    var body = Object.assign({ access_key: WEB3FORMS_KEY, subject: subject, from_name: "Maple Relay estimate bot" }, fields);
+    return fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body)
+    }).catch(function () {});
+  }
+  function estimateFields(e) {
+    return {
+      name: e.customer_name, email: e.email, business: e.business_name, summary: e.summary,
+      build_estimate: money(e.build_low) + " to " + money(e.build_high) + " CAD",
+      support: money(e.support_monthly) + " / month",
+      workflows: e.workflows.map(function (w) { return w.name + ": " + money(w.subtotal); }).join("; "),
+      transcript: transcript.join("\n")
+    };
+  }
+
+  function open(ev) {
+    if (ev) ev.preventDefault();
+    opener = document.activeElement;
+    root.classList.add("cb-open"); root.setAttribute("aria-hidden", "false");
+    if (!started) {
+      started = true;
+      say("bot", "Hi! Tell me about the manual work you'd like to automate, by typing or with the mic. I'll ask a few questions, then show you an estimate.");
+    }
+    setTimeout(function () { input.focus(); }, 50);
+  }
+  function close() {
+    root.classList.remove("cb-open"); root.setAttribute("aria-hidden", "true");
+    if (rec && listening) rec.stop();
+    if (opener && opener.focus) opener.focus();
+  }
+
+  function send(text) {
+    text = (text || "").trim();
+    if (!text || busy) return;
+    if (CHAT_API.indexOf("__") === 0) { say("bot", "The assistant isn't switched on yet. Please email " + CONTACT + "."); return; }
+    say("user", text);
+    messages.push({ role: "user", content: text });
+    input.value = "";
+    setBusy(true);
+    var typing = el("div", "cb-typing", "Assistant is typing…"); log.appendChild(typing); scroll();
+    fetch(CHAT_API + "/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: messages }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        typing.remove();
+        say("bot", d.text);
+        messages.push({ role: "assistant", content: d.text });
+        if (d.type === "estimate") { lastEstimate = d.estimate; showEstimate(d.estimate); endInput(); }
+      })
+      .catch(function () {
+        typing.remove(); messages.pop();
+        say("bot", "Sorry, something went wrong on our side. Please try again, or email " + CONTACT + ".");
+      })
+      .then(function () { setBusy(false); if (form.style.display !== "none") input.focus(); });
+  }
+
+  function showEstimate(e) {
+    var card = el("div", "cb-card");
+    card.appendChild(el("h4", null, "Your estimate"));
+    card.appendChild(el("p", "cb-sub", "Covers: " + e.workflows.map(function (w) { return w.name; }).join(", ")));
+    var b = el("div", "cb-row"); b.appendChild(el("span", null, "Build estimate")); b.appendChild(el("b", null, money(e.build_low) + " – " + money(e.build_high))); card.appendChild(b);
+    var s = el("div", "cb-row"); s.appendChild(el("span", null, "Ongoing support")); s.appendChild(el("b", null, money(e.support_monthly) + " / month")); card.appendChild(s);
+    var a = el("div", "cb-row"); a.appendChild(el("span", null, "To start: process audit")); a.appendChild(el("b", null, money(e.audit))); card.appendChild(a);
+    card.appendChild(el("p", "cb-sub", "Prices in Canadian dollars. No tax is charged. This is an estimate: the audit maps your process and confirms a fixed build price, and the $500 is credited toward the build if you go ahead. You'll receive a full refund of the $500 audit if cancelled before the audit session."));
+    var btns = el("div", "cb-btns");
+    var yes = el("button", "cb-btn cb-primary", "Accept and pay " + money(e.audit) + " audit"); yes.type = "button";
+    var et = el("button", "cb-btn", "Pay by Interac e-Transfer"); et.type = "button";
+    var no = el("button", "cb-btn", "Reject"); no.type = "button";
+    yes.onclick = function () { yes.disabled = et.disabled = no.disabled = true; accept(); };
+    et.onclick = function () { yes.disabled = et.disabled = no.disabled = true; etransfer(); };
+    no.onclick = function () { yes.disabled = et.disabled = no.disabled = true; reject(); };
+    btns.appendChild(yes); btns.appendChild(et); btns.appendChild(no); card.appendChild(btns);
+    log.appendChild(card); scroll();
+  }
+
+  function accept() {
+    var e = lastEstimate;
+    say("bot", "Great! Taking you to Stripe's secure checkout to pay the " + money(e.audit) + " audit…");
+    notify("Estimate ACCEPTED: " + e.business_name, Object.assign({ decision: "Accepted, sent to checkout" }, estimateFields(e)))
+      .then(function () {
+        return fetch(CHAT_API + "/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimate: e, return_path: window.location.pathname }) });
+      })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { window.location.href = d.url; })
+      .catch(function () { say("bot", "Sorry, checkout isn't available right now. We've received your details and will email you at " + e.email + "."); });
+  }
+
+  function etransfer() {
+    var e = lastEstimate;
+    notify("Estimate ACCEPTED (e-Transfer): " + e.business_name, Object.assign({ decision: "Accepted, paying by Interac e-Transfer to " + ETRANSFER }, estimateFields(e)));
+    var typing = el("div", "cb-typing", "Confirming your booking\u2026"); log.appendChild(typing); scroll();
+    fetch(CHAT_API + "/etransfer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimate: e }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { typing.remove(); showEtransferConfirmation(e, d.ref, d.email); })
+      .catch(function () { typing.remove(); showEtransferConfirmation(e, null, null); });
+  }
+
+  // Confirmation dialog with payment instructions and next steps.
+  function showEtransferConfirmation(e, ref, emailedTo) {
+    var card = el("div", "cb-card");
+    card.setAttribute("role", "status");
+    var head = el("div", "cb-ok"); head.appendChild(el("div", "cb-tick", "\u2713"));
+    head.appendChild(el("h4", null, "Booking received" + (ref ? ": " + ref : ""))); card.appendChild(head);
+    card.appendChild(el("p", "cb-sub", "To confirm your audit, send the payment by Interac e-Transfer:"));
+    var amt = el("div", "cb-row"); amt.appendChild(el("span", null, "Amount")); amt.appendChild(el("b", null, money(e.audit) + " CAD")); card.appendChild(amt);
+    var to = el("div", "cb-row"); to.appendChild(el("span", null, "Send to")); to.appendChild(el("b", null, ETRANSFER)); card.appendChild(to);
+    var msg = el("div", "cb-row"); msg.appendChild(el("span", null, "Message")); msg.appendChild(el("b", null, ((ref || "") + " " + (e.business_name || "")).trim())); card.appendChild(msg);
+    card.appendChild(el("p", "cb-sub", "If your bank asks for a security question, email the answer to " + CONTACT + ". Your receipt is emailed once the payment arrives."));
+    card.appendChild(el("h4", null, "What happens next"));
+    var ol = el("ol");
+    ["We'll email you within one business day to book your 2-hour audit session.",
+     "Before the session, gather a few examples of the files or emails involved.",
+     "After the audit you get a written build plan and a fixed price. Your $500 is credited toward the build."].forEach(function (t) { ol.appendChild(el("li", null, t)); });
+    card.appendChild(ol);
+    card.appendChild(el("p", "cb-sub", emailedTo ? "We've emailed these instructions to " + emailedTo + "." : "Please keep a copy of these instructions. If you have questions, email " + CONTACT + "."));
+    card.appendChild(el("p", "cb-sub", "You'll receive a full refund of the $500 audit if cancelled before the audit session."));
+    log.appendChild(card);
+    log.scrollTop = card.offsetTop - log.offsetTop - 8;
+    transcript.push("Assistant: [e-Transfer booking confirmed" + (ref ? " " + ref : "") + "]");
+  }
+
+  function reject() {
+    say("bot", "No problem. Could you tell us why? It helps us improve.");
+    var reasons = ["Too expensive", "Not the right fit", "Just browsing", "Something else"];
+    var btns = el("div", "cb-btns");
+    reasons.forEach(function (reason) {
+      var b = el("button", "cb-btn", reason); b.type = "button";
+      b.onclick = function () {
+        Array.prototype.forEach.call(btns.children, function (x) { x.disabled = true; });
+        say("user", reason);
+        notify("Estimate rejected: " + lastEstimate.business_name, Object.assign({ decision: "Rejected", reason: reason }, estimateFields(lastEstimate)));
+        offer();
+      };
+      btns.appendChild(b);
+    });
+    log.appendChild(btns); scroll();
+  }
+
+  function offer() {
+    say("bot", "Thanks for letting us know. If it helps, you can start smaller: the " + money(lastEstimate.audit) + " process audit maps your workflow and gives you a fixed quote, credited toward the build. Or email us any questions.");
+    var btns = el("div", "cb-btns");
+    var audit = el("button", "cb-btn cb-primary", "Start with the audit"); audit.type = "button";
+    audit.onclick = function () { audit.disabled = true; accept(); };
+    var mail = el("a", "cb-btn", "Email us"); mail.href = "mailto:" + CONTACT + "?subject=" + encodeURIComponent("Question about my estimate");
+    mail.style.textDecoration = "none"; mail.style.display = "inline-flex"; mail.style.alignItems = "center";
+    btns.appendChild(audit); btns.appendChild(mail); log.appendChild(btns); scroll();
+  }
+
+  // Voice input: the browser's own speech recognition (Chrome, Edge, Safari).
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false;
+  if (!Rec) { mic.style.display = "none"; }
+  else {
+    rec = new Rec(); rec.lang = "en-CA"; rec.interimResults = true; rec.continuous = false;
+    var base = "";
+    rec.onresult = function (ev) {
+      var t = ""; for (var i = ev.resultIndex; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+      input.value = (base ? base + " " : "") + t;
+    };
+    rec.onend = function () { listening = false; mic.setAttribute("aria-pressed", "false"); mic.setAttribute("aria-label", "Speak your message"); input.focus(); };
+    rec.onerror = function () { rec.onend(); };
+    mic.onclick = function () {
+      if (listening) { rec.stop(); return; }
+      base = input.value.trim();
+      try { rec.start(); listening = true; mic.setAttribute("aria-pressed", "true"); mic.setAttribute("aria-label", "Stop listening"); } catch (e) {}
+    };
+  }
+
+  form.addEventListener("submit", function (ev) { ev.preventDefault(); send(input.value); });
+  input.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); send(input.value); } });
+  document.getElementById("cb-close").onclick = close;
+  root.addEventListener("click", function (ev) { if (ev.target === root) close(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && root.classList.contains("cb-open")) close(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-open-chat]"), function (a) { a.addEventListener("click", open); });
+
+  var q = new URLSearchParams(window.location.search).get("checkout");
+  if (q === "success") { started = true; open(); say("bot", "Payment received, thank you! Stripe has emailed your receipt, and we'll be in touch within one business day to book your audit."); endInput(); }
+  if (q === "cancelled") { started = true; open(); say("bot", "Checkout was cancelled and nothing was charged. Start a new estimate any time, or email " + CONTACT + "."); }
+})();
+</script>
 </body>
 </html>
