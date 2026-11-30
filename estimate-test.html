@@ -158,6 +158,10 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
 .cb-typing{color:#4F5B54;font-size:13px;align-self:flex-start}
 .cb-card{background:#fff;border:2px solid #1F6F54;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
 .cb-card h4{margin:0;font:700 18px 'Space Grotesk',sans-serif}
+.cb-ok{display:flex;align-items:center;gap:10px}
+.cb-tick{width:32px;height:32px;border-radius:999px;background:#1F6F54;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.cb-card ol{margin:0;padding-left:20px;font-size:14px}
+.cb-card li{margin-bottom:4px}
 .cb-row{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .cb-row b{white-space:nowrap}
 .cb-sub{font-size:13px;color:#4F5B54}
@@ -294,7 +298,7 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
     say("bot", "Great! Taking you to Stripe's secure checkout to pay the " + money(e.audit) + " audit…");
     notify("Estimate ACCEPTED: " + e.business_name, Object.assign({ decision: "Accepted, sent to checkout" }, estimateFields(e)))
       .then(function () {
-        return fetch(CHAT_API + "/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimate: e }) });
+        return fetch(CHAT_API + "/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimate: e, return_path: window.location.pathname }) });
       })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { window.location.href = d.url; })
@@ -303,8 +307,36 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
 
   function etransfer() {
     var e = lastEstimate;
-    say("bot", "No problem. To pay the " + money(e.audit) + " audit by Interac e-Transfer:\n\n1. Send " + money(e.audit) + " CAD to " + ETRANSFER + "\n2. In the message, write your business name: " + e.business_name + "\n3. If your bank asks for a security question, email the answer to " + CONTACT + "\n\nWe'll confirm when it arrives and email you within one business day to book your audit. You'll receive a full refund of the $500 audit if cancelled before the audit session.");
     notify("Estimate ACCEPTED (e-Transfer): " + e.business_name, Object.assign({ decision: "Accepted, paying by Interac e-Transfer to " + ETRANSFER }, estimateFields(e)));
+    var typing = el("div", "cb-typing", "Confirming your booking\u2026"); log.appendChild(typing); scroll();
+    fetch(CHAT_API + "/etransfer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimate: e }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { typing.remove(); showEtransferConfirmation(e, d.ref, d.email); })
+      .catch(function () { typing.remove(); showEtransferConfirmation(e, null, null); });
+  }
+
+  // Confirmation dialog with payment instructions and next steps.
+  function showEtransferConfirmation(e, ref, emailedTo) {
+    var card = el("div", "cb-card");
+    card.setAttribute("role", "status");
+    var head = el("div", "cb-ok"); head.appendChild(el("div", "cb-tick", "\u2713"));
+    head.appendChild(el("h4", null, "Booking received" + (ref ? ": " + ref : ""))); card.appendChild(head);
+    card.appendChild(el("p", "cb-sub", "To confirm your audit, send the payment by Interac e-Transfer:"));
+    var amt = el("div", "cb-row"); amt.appendChild(el("span", null, "Amount")); amt.appendChild(el("b", null, money(e.audit) + " CAD")); card.appendChild(amt);
+    var to = el("div", "cb-row"); to.appendChild(el("span", null, "Send to")); to.appendChild(el("b", null, ETRANSFER)); card.appendChild(to);
+    var msg = el("div", "cb-row"); msg.appendChild(el("span", null, "Message")); msg.appendChild(el("b", null, ((ref || "") + " " + (e.business_name || "")).trim())); card.appendChild(msg);
+    card.appendChild(el("p", "cb-sub", "If your bank asks for a security question, email the answer to " + CONTACT + ". Your receipt is emailed once the payment arrives."));
+    card.appendChild(el("h4", null, "What happens next"));
+    var ol = el("ol");
+    ["We'll email you within one business day to book your 2-hour audit session.",
+     "Before the session, gather a few examples of the files or emails involved.",
+     "After the audit you get a written build plan and a fixed price. Your $500 is credited toward the build."].forEach(function (t) { ol.appendChild(el("li", null, t)); });
+    card.appendChild(ol);
+    card.appendChild(el("p", "cb-sub", emailedTo ? "We've emailed these instructions to " + emailedTo + "." : "Please keep a copy of these instructions. If you have questions, email " + CONTACT + "."));
+    card.appendChild(el("p", "cb-sub", "You'll receive a full refund of the $500 audit if cancelled before the audit session."));
+    log.appendChild(card);
+    log.scrollTop = card.offsetTop - log.offsetTop - 8;
+    transcript.push("Assistant: [e-Transfer booking confirmed" + (ref ? " " + ref : "") + "]");
   }
 
   function reject() {
