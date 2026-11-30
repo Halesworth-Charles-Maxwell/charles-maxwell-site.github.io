@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Payment received · Maple Relay</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F3;color:#15201B;font:400 17px/1.6 Inter,sans-serif}
+*{box-sizing:border-box}
+a{color:#1F6F54}
+p{margin:0}
+.top{max-width:640px;margin:0 auto;padding:20px 24px 0}
+.top a{font:700 22px 'Space Grotesk',sans-serif;color:#15201B;text-decoration:none}
+main{max-width:640px;margin:0 auto;padding:24px 24px 72px}
+.dialog{background:#fff;border:2px solid #1F6F54;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:16px}
+.ok{display:flex;align-items:center;gap:14px}
+.tick{width:44px;height:44px;border-radius:999px;background:#1F6F54;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+h1{font:700 clamp(26px,4vw,32px)/1.15 'Space Grotesk',sans-serif;margin:0}
+h2{font:700 20px/1.25 'Space Grotesk',sans-serif;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;border-top:1px solid #D9DED7;border-bottom:1px solid #D9DED7}
+td{padding:8px 0;font-size:15px;vertical-align:top}
+td:last-child{text-align:right;font-weight:600;padding-left:12px}
+ol{margin:0;padding-left:22px}
+li{margin-bottom:6px}
+.muted{color:#4F5B54;font-size:15px}
+.btn{display:inline-block;padding:12px 20px;border-radius:10px;font:600 16px Inter,sans-serif;text-decoration:none;background:#1F6F54;color:#fff;align-self:flex-start;min-height:44px}
+</style>
+</head>
+<body>
+<div class="top"><a href="/">Maple Relay</a></div>
+<main>
+<div class="dialog" role="alertdialog" aria-labelledby="title" aria-describedby="status">
+<div class="ok">
+<div class="tick" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+<h1 id="title">Payment received</h1>
+</div>
+<p id="status" class="muted">Confirming your payment&hellip;</p>
+<table id="details" hidden>
+<tr><td>Receipt number</td><td id="d-number"></td></tr>
+<tr><td>Process audit</td><td id="d-amount"></td></tr>
+<tr id="d-biz-row"><td>Business</td><td id="d-biz"></td></tr>
+</table>
+<h2>What happens next</h2>
+<ol>
+<li>We'll email you within one business day to book your 2-hour audit session.</li>
+<li>Before the session, gather a few examples of the files or emails involved, and note who does this work today and roughly how long it takes.</li>
+<li>After the audit you get a process map, a written build plan and a fixed price. Your $500 is credited toward the build if you go ahead.</li>
+</ol>
+<p class="muted">You'll receive a full refund of the $500 audit if cancelled before the audit session. Questions? Email <a href="mailto:charlesmaxwell@maplerelay.ca">charlesmaxwell@maplerelay.ca</a>.</p>
+<a class="btn" href="/">Back to maplerelay.ca</a>
+</div>
+</main>
+<script>
+(function () {
+  var API = "https://estimate-bot.charlesmaxwell87.workers.dev";
+  var id = new URLSearchParams(location.search).get("session_id") || "";
+  var statusEl = document.getElementById("status");
+  function money(n) { return "$" + Number(n).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " CAD"; }
+  function show(d) {
+    document.getElementById("title").textContent = "Payment received" + (d.first_name && d.first_name !== "there" ? ", thank you " + d.first_name + "!" : ", thank you!");
+    document.getElementById("d-number").textContent = d.receipt_number || "";
+    document.getElementById("d-amount").textContent = money(d.amount || 500);
+    if (d.business) document.getElementById("d-biz").textContent = d.business; else document.getElementById("d-biz-row").hidden = true;
+    document.getElementById("details").hidden = false;
+    statusEl.textContent = d.receipt_sent && d.email ? "Your receipt has been emailed to " + d.email + "." :
+      "Your payment is confirmed. Your receipt will be emailed to you shortly.";
+  }
+  function fallback() {
+    document.getElementById("title").textContent = "Thank you!";
+    statusEl.textContent = "Thank you! If your payment went through, Stripe has confirmed it and your receipt is on its way by email. If anything looks wrong, email charlesmaxwell@maplerelay.ca.";
+  }
+  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) { fallback(); return; }
+  var tries = 0;
+  (function check() {
+    tries++;
+    fetch(API + "/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: id }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { if (d.paid) show(d); else if (tries < 6) setTimeout(check, 2000); else fallback(); })
+      .catch(function () { if (tries < 3) setTimeout(check, 2000); else fallback(); });
+  })();
+})();
+</script>
+</body>
+</html>
