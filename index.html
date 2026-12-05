@@ -409,7 +409,7 @@ label{display:block;font:500 14px Inter,sans-serif;margin:0 0 6px;color:#E3EEE8}
   Array.prototype.forEach.call(document.querySelectorAll("[data-open-chat]"), function (a) { a.addEventListener("click", open); });
 
   var q = new URLSearchParams(window.location.search).get("checkout");
-  if (q === "success") { started = true; open(); say("bot", "Payment received, thank you! Stripe has emailed your receipt, and we'll be in touch within one business day to book your audit."); endInput(); }
+  if (q === "success") { started = true; open(); say("bot", "Payment received, thank you! Your receipt is on its way by email, and we'll be in touch within one business day to book your audit."); endInput(); }
   if (q === "cancelled") { started = true; open(); say("bot", "Checkout was cancelled and nothing was charged. Start a new estimate any time, or email " + CONTACT + "."); }
 })();
 </script>
