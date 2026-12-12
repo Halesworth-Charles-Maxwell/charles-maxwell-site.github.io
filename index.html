@@ -581,7 +581,6 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
     card.appendChild(el("h4", null, "Your estimate"));
     card.appendChild(el("p", "cb-sub", "Covers: " + e.workflows.map(function (w) { return w.name; }).join(", ")));
     var b = el("div", "cb-row"); b.appendChild(el("span", null, "Build estimate")); b.appendChild(el("b", null, money(e.build_low) + " – " + money(e.build_high))); card.appendChild(b);
-    var s = el("div", "cb-row"); s.appendChild(el("span", null, "Ongoing support")); s.appendChild(el("b", null, money(e.support_monthly) + " / month")); card.appendChild(s);
     var a = el("div", "cb-row"); a.appendChild(el("span", null, "To start: process audit")); a.appendChild(el("b", null, money(e.audit))); card.appendChild(a);
     card.appendChild(el("p", "cb-sub", "Prices in Canadian dollars. No tax is charged. This is an estimate: the audit maps your process and confirms a fixed build price, and the $500 is credited toward the build if you go ahead. You'll receive a full refund of the $500 audit if cancelled before the audit session."));
     var btns = el("div", "cb-btns");
@@ -630,7 +629,7 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
     card.appendChild(el("p", "cb-sub", "If your bank asks for a security question, email the answer to " + CONTACT + ". Your receipt is emailed once the payment arrives."));
     card.appendChild(el("h4", null, "What happens next"));
     var ol = el("ol");
-    ["We'll email you within one business day to book your 2-hour audit session.",
+    ["We'll email you to book your 2-hour audit session.",
      "Before the session, gather a few examples of the files or emails involved.",
      "After the audit you get a written build plan and a fixed price. Your $500 is credited toward the build."].forEach(function (t) { ol.appendChild(el("li", null, t)); });
     card.appendChild(ol);
@@ -695,7 +694,7 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
   Array.prototype.forEach.call(document.querySelectorAll("[data-open-chat]"), function (a) { a.addEventListener("click", open); });
 
   var q = new URLSearchParams(window.location.search).get("checkout");
-  if (q === "success") { started = true; open(); say("bot", "Payment received, thank you! Your receipt is on its way by email, and we'll be in touch within one business day to book your audit."); endInput(); }
+  if (q === "success") { started = true; open(); say("bot", "Payment received, thank you! Your receipt is on its way by email, and we'll be in touch to book your audit."); endInput(); }
   if (q === "cancelled") { started = true; open(); say("bot", "Checkout was cancelled and nothing was charged. Start a new estimate any time, or email " + CONTACT + "."); }
 })();
 </script>
