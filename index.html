@@ -123,7 +123,7 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 .mr-band{padding:44px;border-radius:28px;background:var(--mr-lime);display:flex;align-items:center;justify-content:space-between;gap:26px;flex-wrap:wrap}
 .mr-band h2{margin:0;font-size:clamp(28px,4vw,42px);max-width:640px;letter-spacing:-.03em;line-height:1.1}
 .mr-footer{padding:36px 0;color:var(--mr-muted);font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}
-/* concept intake (preview only, sends nothing) */
+/* first-look request form */
 .mr-modal{position:fixed;inset:0;background:rgba(16,37,29,.85);z-index:900;display:none;overflow:auto;padding:30px}
 .mr-modal.mr-open{display:grid;place-items:center}
 .mr-dialog{width:min(700px,100%);background:var(--mr-paper);border-radius:24px;padding:30px;box-shadow:0 24px 80px rgba(0,0,0,.3)}
@@ -190,9 +190,9 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 <p class="mr-lead">From a process that slows your team down to the website your customers use, Maple Relay helps turn good ideas into useful technology, with AI doing the heavy lifting and people approving what matters.</p>
 <div class="mr-actions">
 <a href="#contact" data-open-chat class="mr-btn">Get an automation estimate <span aria-hidden="true">→</span></a>
-<a href="#first-look" data-open-intake class="mr-btn mr-btn-line">Request a first-look mockup <span class="mr-tag mr-tag-preview">Preview</span></a>
+<a href="#first-look" data-open-intake class="mr-btn mr-btn-line">Request a first look</a>
 </div>
-<p class="mr-note">The automation estimate assistant is live today. First-look mockup requests are a preview of a new service: that form doesn’t send anything yet. For app or website ideas, email <a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a> and we’ll review your request.</p>
+<p class="mr-note">Get an instant automation estimate, or request a first look at any automation, app or website idea. Charles reviews every first look before you hear back. Prefer email? Write to <a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a>.</p>
 </div>
 <div class="mr-visual" role="img" aria-label="Illustration: information from orders and spreadsheets flows through a Maple Relay workflow, is reviewed by a person, and becomes clear next steps.">
 <span class="mr-visual-label">Less busywork. Better flow.</span>
@@ -338,10 +338,11 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 <div class="mr-wrap mr-band">
 <div>
 <h2 id="contact-title">Have an idea that could make work easier?</h2>
-<p style="margin-top:10px;max-width:620px">Get an automation estimate now, or email us about an app, website or e-commerce project. Prefer to talk to a person? Email is always fine.</p>
+<p style="margin-top:10px;max-width:620px">Get an automation estimate now, or send a short request about an automation, app, website or e-commerce project. Prefer to talk to a person? Email is always fine.</p>
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
 <a href="#contact" data-open-chat class="mr-btn">Get an automation estimate</a>
+<a href="#first-look" data-open-intake class="mr-btn mr-btn-white">Request a first look</a>
 <a href="mailto:info@maplerelay.ca?subject=Project%20enquiry" class="mr-btn mr-btn-white">Email us</a>
 </div>
 </div>
@@ -354,12 +355,12 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 <p><a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a> · <a href="/privacy.html">Privacy and refund policy</a></p>
 </footer>
 
-<!-- First-look intake: PREVIEW ONLY. It has no network code and does not send, store or process anything.
-     Do not connect it to an AI provider, email, or storage until the privacy map and launch review are done. -->
+<!-- First-look request form. Sends the request to the estimate-bot Worker (/first-look), which emails it to the owner.
+     AI is used only if the visitor chooses it; the AI draft and code-set estimate go to the owner, never straight to the visitor. -->
 <div class="mr-modal" id="mr-intake" role="dialog" aria-modal="true" aria-labelledby="mr-formtitle" aria-hidden="true">
 <div class="mr-dialog">
 <div class="mr-dialogtop">
-<div><span class="mr-tag mr-tag-preview">Preview · not live · sends nothing</span><h2 id="mr-formtitle" style="margin:10px 0 4px;font-size:28px">What would you like to improve?</h2><p class="mr-hint">A short guided request. No files, passwords or access details needed.</p></div>
+<div><h2 id="mr-formtitle" style="margin:0 0 4px;font-size:28px">What would you like to improve?</h2><p class="mr-hint">A short request. Charles reviews every one and replies by email. No files, passwords or access details needed.</p></div>
 <button class="mr-x" type="button" aria-label="Close request form" data-close-intake>×</button>
 </div>
 <div class="mr-progress" role="progressbar" aria-label="Form progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><i id="mr-bar"></i></div>
@@ -376,39 +377,44 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 <div class="mr-fstep">
 <div class="mr-field"><label for="mr-name">Your name</label><input id="mr-name" name="name" autocomplete="name" required></div>
 <div class="mr-field"><label for="mr-email">Email</label><input id="mr-email" name="email" type="email" autocomplete="email" required></div>
-<div class="mr-notice">When this service launches, your request may be organized with help from an approved AI provider so Maple Relay can review it. The provider, data flows, processing locations and retention will be published in the privacy policy before launch. <strong>This preview doesn’t send or store anything.</strong></div>
-<label class="mr-consent"><input id="mr-aiok" type="checkbox" required><span>I understand AI may help organize this request and that Maple Relay reviews any scope or estimate. I won’t include sensitive personal information, payment details, health information or similar data.</span></label>
-<p class="mr-hint">Prefer not to use AI-assisted intake? Email <a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a> and a person will review your request.</p>
+<div class="mr-field"><label for="mr-business">Business name (optional)</label><input id="mr-business" name="business" autocomplete="organization"></div>
+<div style="position:absolute;left:-9999px" aria-hidden="true"><label for="mr-website">Leave this empty</label><input id="mr-website" name="website" tabindex="-1" autocomplete="off"></div>
+<fieldset class="mr-field" style="border:0;padding:0;margin:14px 0 0"><legend style="font-weight:600;margin-bottom:4px">Can AI help prepare your request?</legend>
+<label class="mr-consent" style="margin-top:6px"><input type="radio" name="ai" value="yes" id="mr-ai-yes" required><span style="font-weight:400"><b>Yes.</b> Anthropic’s Claude AI drafts a first look and a price range for Charles to review. You hear from Charles, not the AI.</span></label>
+<label class="mr-consent" style="margin-top:8px"><input type="radio" name="ai" value="no" id="mr-ai-no"><span style="font-weight:400"><b>No AI.</b> Your request goes straight to Charles by email.</span></label>
+</fieldset>
+<p class="mr-hint">Please don’t include sensitive personal information, payment details, health information or passwords. <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
 </div>
 <div class="mr-fstep">
-<p class="mr-hint" style="margin:0 0 8px">Review and edit your request.</p>
-<label for="mr-summary" style="position:absolute;left:-9999px">Editable request summary</label>
-<textarea id="mr-summary" class="mr-summary"></textarea>
-<div class="mr-notice" style="margin-top:14px">Preview only: nothing has been sent. To reach us today, email <a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a>.</div>
-<div class="mr-success" id="mr-success" role="status">Preview complete. When this service launches, Maple Relay will review requests like this and follow up with a proposed scope and estimate, and a mockup where it’s useful. A mockup isn’t guaranteed for every request.</div>
+<p class="mr-hint" style="margin:0 0 8px">Check your request. Use Back to change anything.</p>
+<label for="mr-summary" style="position:absolute;left:-9999px">Your request</label>
+<textarea id="mr-summary" class="mr-summary" readonly></textarea>
+<div class="mr-notice" id="mr-err" role="alert" style="margin-top:14px;display:none"></div>
+<div class="mr-success" id="mr-success" role="status">Thanks, your request is in. Charles will review it and reply by email with next steps, and a mockup where it’s useful. A mockup isn’t guaranteed for every request.</div>
 </div>
 <div class="mr-formnav"><button class="mr-btn mr-btn-line" id="mr-back" type="button" style="visibility:hidden">Back</button><button class="mr-btn" id="mr-next" type="button">Continue <span aria-hidden="true">→</span></button></div>
 </form>
 </div>
 </div>
 <script>
-// First-look intake PREVIEW. Deliberately contains no fetch, XHR, beacon or storage calls.
+// First-look request form: one POST to the Worker on submit. No storage, cookies or tracking.
 (function () {
+  var FL_API = "https://estimate-bot.charlesmaxwell87.workers.dev/first-look";
   var modal = document.getElementById("mr-intake"), form = document.getElementById("mr-form");
   var steps = [].slice.call(form.querySelectorAll(".mr-fstep")), bar = document.getElementById("mr-bar");
   var prog = modal.querySelector(".mr-progress"), next = document.getElementById("mr-next"), back = document.getElementById("mr-back");
-  var title = document.getElementById("mr-formtitle"), step = 0, returnFocus = null;
+  var title = document.getElementById("mr-formtitle"), err = document.getElementById("mr-err"), step = 0, returnFocus = null;
   function render() {
     steps.forEach(function (s, i) { s.classList.toggle("mr-active", i === step); });
     bar.style.width = ((step + 1) * 25) + "%"; prog.setAttribute("aria-valuenow", String(step + 1));
     back.style.visibility = step === 0 ? "hidden" : "visible";
-    next.disabled = false;
-    next.innerHTML = step === 3 ? 'Finish preview <span aria-hidden="true">✓</span>' : step === 2 ? 'Review request <span aria-hidden="true">→</span>' : 'Continue <span aria-hidden="true">→</span>';
+    next.disabled = false; back.disabled = false;
+    next.innerHTML = step === 3 ? 'Send request <span aria-hidden="true">✓</span>' : step === 2 ? 'Review request <span aria-hidden="true">→</span>' : 'Continue <span aria-hidden="true">→</span>';
     title.textContent = step === 3 ? "Review your request" : "What would you like to improve?";
   }
   function open(ev) {
     if (ev) ev.preventDefault();
-    returnFocus = document.activeElement; step = 0; form.reset(); document.getElementById("mr-success").classList.remove("mr-show"); render();
+    returnFocus = document.activeElement; step = 0; form.reset(); document.getElementById("mr-success").classList.remove("mr-show"); err.style.display = "none"; render();
     modal.classList.add("mr-open"); modal.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
     document.getElementById("mr-service").focus();
   }
@@ -419,7 +425,8 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
   function summary() {
     var f = new FormData(form);
     return "Service: " + f.get("service") + "\nGoal: " + f.get("outcome") + "\nTools: " + (f.get("tools") || "Not provided") +
-      "\nBudget: " + f.get("budget") + "\nTiming: " + f.get("timing") + "\nName: " + f.get("name") + "\nEmail: " + f.get("email");
+      "\nBudget: " + f.get("budget") + "\nTiming: " + f.get("timing") + "\nName: " + f.get("name") + "\nEmail: " + f.get("email") +
+      (f.get("business") ? "\nBusiness: " + f.get("business") : "") + "\nAI first look: " + (f.get("ai") === "yes" ? "Yes" : "No AI");
   }
   [].forEach.call(document.querySelectorAll("[data-open-intake]"), function (a) { a.addEventListener("click", open); });
   [].forEach.call(document.querySelectorAll("[data-close-intake]"), function (b) { b.addEventListener("click", close); });
@@ -436,9 +443,17 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
   });
   next.addEventListener("click", function () {
     if (step === 0 && !document.getElementById("mr-outcome").reportValidity()) return;
-    if (step === 2) { var ids = ["mr-name", "mr-email", "mr-aiok"]; for (var i = 0; i < ids.length; i++) if (!document.getElementById(ids[i]).reportValidity()) return; }
-    if (step < 3) { step++; if (step === 3) document.getElementById("mr-summary").value = summary(); render(); }
-    else { document.getElementById("mr-success").classList.add("mr-show"); next.disabled = true; next.textContent = "Preview complete"; }
+    if (step === 2) { var ids = ["mr-name", "mr-email", "mr-ai-yes"]; for (var i = 0; i < ids.length; i++) if (!document.getElementById(ids[i]).reportValidity()) return; }
+    if (step < 3) { step++; if (step === 3) document.getElementById("mr-summary").value = summary(); render(); return; }
+    var f = new FormData(form), body = {};
+    ["service", "outcome", "tools", "budget", "timing", "name", "email", "business", "website"].forEach(function (k) { body[k] = String(f.get(k) || ""); });
+    body.ai = f.get("ai") === "yes";
+    next.disabled = true; back.disabled = true; next.textContent = "Sending…"; err.style.display = "none";
+    fetch(FL_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function () { document.getElementById("mr-success").classList.add("mr-show"); next.textContent = "Request sent"; back.style.visibility = "hidden"; })
+      .catch(function () { next.disabled = false; back.disabled = false; next.innerHTML = 'Send request <span aria-hidden="true">✓</span>';
+        err.textContent = "Sorry, your request didn't send. Please try again, or email info@maplerelay.ca."; err.style.display = "block"; });
   });
   back.addEventListener("click", function () { if (step > 0) { step--; render(); } });
   form.addEventListener("submit", function (e) { e.preventDefault(); });

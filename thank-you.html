@@ -45,11 +45,11 @@ li{margin-bottom:6px}
 </table>
 <h2>What happens next</h2>
 <ol>
-<li>We'll email you to book your 2-hour audit session.</li>
+<li>We'll email you to book your <span id="n-len">2-hour </span>audit session.</li>
 <li>Before the session, gather a few examples of the files or emails involved, and note who does this work today and roughly how long it takes.</li>
-<li>After the audit you get a process map, a written build plan and a fixed price. Your $500 is credited toward the build if you go ahead.</li>
+<li>After the audit you get a process map, a written build plan and a fixed price. Your <span id="n-fee">audit fee</span> is credited toward the build if you go ahead.</li>
 </ol>
-<p class="muted">You'll receive a full refund of the $500 audit if cancelled before the audit session. Questions? Email <a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a>.</p>
+<p class="muted">You'll receive a full refund of the <span id="n-fee2">audit fee</span> if cancelled before the audit session. Questions? Email <a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a>.</p>
 <a class="btn" href="/">Back to maplerelay.ca</a>
 </div>
 </main>
@@ -63,6 +63,9 @@ li{margin-bottom:6px}
     document.getElementById("title").textContent = "Payment received" + (d.first_name && d.first_name !== "there" ? ", thank you " + d.first_name + "!" : ", thank you!");
     document.getElementById("d-number").textContent = d.receipt_number || "";
     document.getElementById("d-amount").textContent = money(d.amount || 500);
+    var fee = "$" + Number(d.amount || 500).toLocaleString("en-CA");
+    document.getElementById("n-fee").textContent = fee; document.getElementById("n-fee2").textContent = fee + " audit";
+    if (Number(d.amount) && Number(d.amount) !== 500) document.getElementById("n-len").textContent = "";
     if (d.business) document.getElementById("d-biz").textContent = d.business; else document.getElementById("d-biz-row").hidden = true;
     document.getElementById("details").hidden = false;
     statusEl.textContent = d.receipt_sent && d.email ? "Your receipt has been emailed to " + d.email + "." :

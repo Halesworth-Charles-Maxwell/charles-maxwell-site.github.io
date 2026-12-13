@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Book your audit · Maple Relay</title>
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link href="/fonts/fonts.css" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F3;color:#15201B;font:400 17px/1.6 Inter,sans-serif}
+*{box-sizing:border-box}
+a{color:#1F6F54}
+.top{max-width:620px;margin:0 auto;padding:20px 24px 0}
+.top a{font:700 22px 'Space Grotesk',sans-serif;color:#15201B;text-decoration:none}
+main{max-width:620px;margin:0 auto;padding:16px 24px 64px}
+.card{background:#fff;border:1px solid #D9DED7;border-radius:16px;padding:28px}
+h1{font:700 30px/1.15 'Space Grotesk',sans-serif;margin:0 0 10px}
+.row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #EEF1EC;font-size:16px}
+.row b{white-space:nowrap}
+.muted{color:#4F5B54;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 8px}
+button{font:600 16px Inter,sans-serif;border-radius:10px;padding:12px 18px;min-height:48px;cursor:pointer;border:1px solid #1F6F54;background:#fff;color:#1F6F54}
+button.primary{background:#1F6F54;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.msg{margin-top:16px;padding:14px 16px;border-radius:10px;background:#EAF4EE;font-size:15px;display:none}
+.msg.show{display:block}
+.msg.err{background:#FBE3E1;color:#8A1C12}
+footer{max-width:620px;margin:0 auto;padding:0 24px 40px;font-size:14px;color:#4F5B54}
+</style>
+</head>
+<body>
+<div class="top"><a href="/">Maple Relay</a></div>
+<main>
+<div class="card" id="card">
+<h1>Book your process audit</h1>
+<p class="muted" id="hello">This page uses the payment link from your email from Maple Relay.</p>
+<div id="details" hidden>
+<div class="row"><span>Process audit</span><b id="amount"></b></div>
+<div class="row"><span>Booked for</span><b id="who"></b></div>
+<div class="row" id="estrow" hidden><span>Build estimate</span><b id="est"></b></div>
+<p class="muted" style="margin-top:14px">The audit includes discovery: we map your process and give you a written build plan and a fixed price. The fee is credited toward the build if you go ahead. <span id="refund"></span></p>
+<div class="btns"><button class="primary" id="card-btn" type="button">Pay by card</button><button id="et-btn" type="button">Pay by Interac e-Transfer</button></div>
+<p class="muted">Card payments are processed by Stripe. <a href="/privacy.html">Privacy and refund policy</a></p>
+</div>
+<div class="msg" id="msg" role="status" aria-live="polite"></div>
+</div>
+</main>
+<footer><a href="/">Back to home</a> · Maple Relay · Toronto, Ontario · <a href="mailto:info@maplerelay.ca">info@maplerelay.ca</a></footer>
+<script>
+(function () {
+  var API = "https://estimate-bot.charlesmaxwell87.workers.dev";
+  var msg = document.getElementById("msg");
+  function show(text, err) { msg.textContent = text; msg.className = "msg show" + (err ? " err" : ""); }
+  function money(n) { return "$" + Number(n).toLocaleString("en-CA") + " CAD"; }
+  var m = /[#&]d=([A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)/.exec(location.hash);
+  var token = m ? m[1] : null;
+  try { if (token) sessionStorage.setItem("mr-pay", token); else token = sessionStorage.getItem("mr-pay"); } catch (e) {}
+  var claims = null;
+  try { claims = token && JSON.parse(decodeURIComponent(escape(atob(token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))))); } catch (e) { claims = null; }
+  if (history.replaceState && location.hash) history.replaceState(null, "", location.pathname + location.search);
+  if (!claims || !claims.audit) { show("This payment link isn't complete. Please open it again from your email, or reply to us at info@maplerelay.ca.", true); return; }
+  document.getElementById("hello").textContent = "Hi " + (String(claims.customer_name || "").split(" ")[0] || "there") + ", here are the details of your audit booking.";
+  document.getElementById("amount").textContent = money(claims.audit);
+  document.getElementById("who").textContent = claims.business_name || claims.customer_name || "";
+  if (claims.build_low) { document.getElementById("est").textContent = "$" + Number(claims.build_low).toLocaleString("en-CA") + " to $" + Number(claims.build_high).toLocaleString("en-CA") + " CAD"; document.getElementById("estrow").hidden = false; }
+  document.getElementById("refund").textContent = "You'll receive a full refund of the $" + Number(claims.audit).toLocaleString("en-CA") + " audit if cancelled before the audit session.";
+  document.getElementById("details").hidden = false;
+  if (/checkout=cancelled/.test(location.search)) show("Payment cancelled. Nothing was charged. You can try again below.");
+  var cardBtn = document.getElementById("card-btn"), etBtn = document.getElementById("et-btn");
+  function busy(on) { cardBtn.disabled = on; etBtn.disabled = on; }
+  function call(path, extra) {
+    var body = { estimate: { token: token } };
+    for (var k in extra) body[k] = extra[k];
+    return fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "error"); return j; }); });
+  }
+  cardBtn.addEventListener("click", function () {
+    busy(true); show("Opening secure checkout…");
+    call("/checkout", { return_path: "/pay.html" }).then(function (j) { location.href = j.url; })
+      .catch(function (e) { busy(false); show(e.message === "bad_estimate" ? "This payment link has expired. Please reply to our email for a new one." : "Card payment isn't available right now. Please try again, or pay by e-Transfer.", true); });
+  });
+  etBtn.addEventListener("click", function () {
+    busy(true); show("Sending payment instructions…");
+    call("/etransfer", {}).then(function (j) {
+      show("Payment instructions are on their way to " + j.email + ". Please send " + money(j.amount) + " by Interac e-Transfer to " + j.send_to + " with the message " + j.ref + ". We'll email your receipt when it arrives.");
+    }).catch(function (e) { busy(false); show(e.message === "bad_estimate" ? "This payment link has expired. Please reply to our email for a new one." : "We couldn't send the instructions. Please try again, or email info@maplerelay.ca.", true); });
+  });
+})();
+</script>
+</body>
+</html>
