@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#F5F4EE">
 <title>Maple Relay · Technology services for Canadian businesses</title>
 <meta name="description" content="Maple Relay helps Canadian small and mid-sized businesses with business process automation, application development, and website and e-commerce work, with AI assistance and human approval at every important step.">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link href="/fonts/fonts.css" rel="stylesheet">
 <style>
 /* Maple Relay visual refresh. Every class below is prefixed mr- so it can't touch the estimate chat widget (cb-). */
 :root{--mr-paper:#F5F4EE;--mr-white:#fff;--mr-ink:#15201B;--mr-muted:#4F5B54;--mr-green:#1F6F54;--mr-green2:#12392B;--mr-lime:#C5F36D;--mr-lime2:#D4FA93;--mr-teal:#D8EEE5;--mr-line:#D9DED7;--mr-radius:22px;--mr-shadow:0 18px 55px rgba(20,43,28,.08)}
@@ -499,41 +500,31 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 <script>
 (function () {
   var CHAT_API = "https://estimate-bot.charlesmaxwell87.workers.dev";            // e.g. https://estimate-bot.yourname.workers.dev
-  var WEB3FORMS_KEY = "e480674f-ba78-4bba-a237-1eb72719cb51";    // public form key from web3forms.com
   var CONTACT = "info@maplerelay.ca";
   var ETRANSFER = "charlesmaxwell87@gmail.com";   // Interac e-Transfer recipient
 
   var root = document.getElementById("cb"), log = document.getElementById("cb-log");
   var form = document.getElementById("cb-form"), input = document.getElementById("cb-input");
   var mic = document.getElementById("cb-mic"), sendBtn = document.getElementById("cb-send");
-  var messages = [], busy = false, started = false, lastEstimate = null, transcript = [], opener = null;
+  var messages = [], busy = false, started = false, lastEstimate = null, opener = null;
 
   function money(n) { return "$" + Number(n).toLocaleString("en-CA"); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function scroll() { log.scrollTop = log.scrollHeight; }
   function say(role, text) {
     log.appendChild(el("div", "cb-msg " + (role === "user" ? "cb-user" : "cb-bot"), text));
-    transcript.push((role === "user" ? "Customer: " : "Assistant: ") + text);
     scroll();
   }
   function setBusy(b) { busy = b; sendBtn.disabled = b; input.disabled = b; }
   function endInput() { form.style.display = "none"; }
 
-  function notify(subject, fields) {
-    if (!WEB3FORMS_KEY || WEB3FORMS_KEY.indexOf("__") === 0) return Promise.resolve();
-    var body = Object.assign({ access_key: WEB3FORMS_KEY, subject: subject, from_name: "Maple Relay estimate bot" }, fields);
-    return fetch("https://api.web3forms.com/submit", {
-      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body)
+  // Tells the owner about a decision. Sends only the signed estimate and the decision; never the chat.
+  function notify(decision, reason) {
+    if (!lastEstimate || !lastEstimate.token) return Promise.resolve();
+    return fetch(CHAT_API + "/notify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estimate: { token: lastEstimate.token }, decision: decision, reason: reason || "" })
     }).catch(function () {});
-  }
-  function estimateFields(e) {
-    return {
-      name: e.customer_name, email: e.email, business: e.business_name, summary: e.summary,
-      build_estimate: money(e.build_low) + " to " + money(e.build_high) + " CAD",
-      support: money(e.support_monthly) + " / month",
-      workflows: e.workflows.map(function (w) { return w.name + ": " + money(w.subtotal); }).join("; "),
-      transcript: transcript.join("\n")
-    };
   }
 
   function open(ev) {
@@ -597,7 +588,7 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
   function accept() {
     var e = lastEstimate;
     say("bot", "Great! Taking you to Stripe's secure checkout to pay the " + money(e.audit) + " audit…");
-    notify("Estimate ACCEPTED: " + e.business_name, Object.assign({ decision: "Accepted, sent to checkout" }, estimateFields(e)))
+    notify("card")
       .then(function () {
         return fetch(CHAT_API + "/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimate: e, return_path: window.location.pathname }) });
       })
@@ -608,7 +599,6 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 
   function etransfer() {
     var e = lastEstimate;
-    notify("Estimate ACCEPTED (e-Transfer): " + e.business_name, Object.assign({ decision: "Accepted, paying by Interac e-Transfer to " + ETRANSFER }, estimateFields(e)));
     var typing = el("div", "cb-typing", "Confirming your booking\u2026"); log.appendChild(typing); scroll();
     fetch(CHAT_API + "/etransfer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimate: e }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -637,7 +627,6 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
     card.appendChild(el("p", "cb-sub", "You'll receive a full refund of the $500 audit if cancelled before the audit session."));
     log.appendChild(card);
     log.scrollTop = card.offsetTop - log.offsetTop - 8;
-    transcript.push("Assistant: [e-Transfer booking confirmed" + (ref ? " " + ref : "") + "]");
   }
 
   function reject() {
@@ -649,7 +638,7 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
       b.onclick = function () {
         Array.prototype.forEach.call(btns.children, function (x) { x.disabled = true; });
         say("user", reason);
-        notify("Estimate rejected: " + lastEstimate.business_name, Object.assign({ decision: "Rejected", reason: reason }, estimateFields(lastEstimate)));
+        notify("rejected", reason);
         offer();
       };
       btns.appendChild(b);
