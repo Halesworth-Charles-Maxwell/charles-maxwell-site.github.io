@@ -631,7 +631,7 @@ h1,h2,h3{line-height:1.15;font-family:'Space Grotesk',Inter,sans-serif;margin:0}
     var amt = el("div", "cb-row"); amt.appendChild(el("span", null, "Amount")); amt.appendChild(el("b", null, money(e.audit) + " CAD")); card.appendChild(amt);
     var to = el("div", "cb-row"); to.appendChild(el("span", null, "Send to")); to.appendChild(el("b", null, ETRANSFER)); card.appendChild(to);
     var msg = el("div", "cb-row"); msg.appendChild(el("span", null, "Message")); msg.appendChild(el("b", null, ((ref || "") + " " + (e.business_name || "")).trim())); card.appendChild(msg);
-    card.appendChild(el("p", "cb-sub", "If your bank asks for a security question, email the answer to " + CONTACT + ". Your receipt is emailed once the payment arrives."));
+    card.appendChild(el("p", "cb-sub", "No security question is needed: finance@maplerelay.ca has autodeposit. We never ask for security answers or banking details by email. Your receipt is emailed once the payment arrives."));
     card.appendChild(el("h4", null, "What happens next"));
     var ol = el("ol");
     ["We'll email you to book your 2-hour audit session.",
